@@ -31,10 +31,6 @@ describe('express', ()  => {
     request(app).get('/terms-of-use').expect(200)
   );
 
-  it('load sunburst when GET /sunburst', () =>
-    request(app).post('/sunburst').expect(200)
-  );
-
   it('return 404 for not found pages', () =>
     request(app).get('/not-found').expect(404)
   );

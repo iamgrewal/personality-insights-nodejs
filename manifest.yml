@@ -1,7 +1,9 @@
 ---
 applications:
-- name: personality-insights-livedemo
+- name: huggingface-personality-demo
   command: npm start
   path: .
   memory: 256M
   instances: 1
+  env:
+    HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY}

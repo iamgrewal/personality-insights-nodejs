@@ -25,59 +25,39 @@ const app = require('../app');
 const filePath = path.join(__dirname, '..', '/public/data/text/sample1.txt');
 const sampleText = fs.readFileSync(filePath, 'utf-8');
 
-if (!process.env.PERSONALITY_INSIGHTS_IAM_APIKEY) {
+if (!process.env.HUGGINGFACE_API_KEY) {
   return;
 }
 
 describe('integration-express', function() {
-  this.timeout(10000);
+  this.timeout(20000);
 
-  it('Generate profile from valid text', () =>
+  it('Generate profile from valid text', (done) => {
     request(app).post('/api/profile/text')
       .type('form')
       .send({
-        language: 'en',
-        sourceType: 'text',
-        acceptLanguage: 'en',
-        rawScores: false,
-        consumptionPreferences: true,
-        content: sampleText,
-        contentType: 'text/plain'
-      }).expect(200)
-  );
-
-  it('Generate error if insufficient text', () =>
-    request(app).post('/api/profile/text')
-      .type('form')
-      .send({
-        language: 'en',
-        sourceType: 'text',
-        acceptLanguage: 'en',
-        rawScores: false,
-        contentType: 'text/plain',
-        content: sampleText.substring(0, 100)
-      }).expect(400)
-  );
-
-  it('Generate profile if only text is specified', () =>
-    request(app).post('/api/profile/text')
-      .type('form')
-      .send({
-        contentType: 'text/plain',
-        content: sampleText
-      }).expect(200)
-  );
+        text: sampleText,
+      })
+      .expect(200)
+      .end(function(err, res) {
+        if (err) {
+          return done(err);
+        }
+        // check that the response has the big 5 traits
+        res.body[0].forEach(trait => {
+          if (!['agreeableness', 'openness', 'conscientiousness', 'extraversion', 'neuroticism'].includes(trait.label)) {
+            throw new Error('Invalid trait in response');
+          }
+        });
+        done();
+      });
+  });
 
   it('Generate profile from static tweets', () =>
     request(app).post('/api/profile/twitter')
       .type('form')
       .send({
-        sourceType: 'twitter',
-        acceptLanguage: 'en',
-        contentType: 'application/json',
-        rawScores: false,
         userId: 'Oprah',
       }).expect(200)
   );
-
 });

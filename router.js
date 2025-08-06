@@ -14,23 +14,19 @@
  * limitations under the License.
  */
 
-const pick = require('object.pick');
 const passport = require('passport');
-
 const twitterHelper = require('./helpers/twitter-helper');
-const personalityHelper = require('./helpers/personality-insights');
-const profileFromTweets = personalityHelper.profileFromTweets;
-const profileFromText = personalityHelper.profileFromText;
+const huggingfaceHelper = require('./helpers/huggingface-helper');
 
 module.exports = (app) => {
-  // personality profile from text
-  app.post('/api/profile/text', (req, res, next) =>
-    profileFromText(req.body)
-      .then(res.json.bind(res))
-      .catch(next)
-  );
+  // profile from text
+  app.post('/api/profile/text', (req, res, next) => {
+    huggingfaceHelper.getProfile(req.body.text)
+      .then(profile => res.json(profile))
+      .catch(next);
+  });
 
-  // personality profile from tweets
+  // profile from tweets
   app.post('/api/profile/twitter', (req, res, next) => {
     if (!req.body.userId) {
       return next({ code: 400, error: 'Missing required parameters: userId' });
@@ -41,9 +37,12 @@ module.exports = (app) => {
       userId: req.body.userId,
     };
 
-    return twitterHelper.getTweets(user)
-      .then(profileFromTweets(req.body))
-      .then(res.json.bind(res))
+    twitterHelper.getTweets(user)
+      .then((tweets) => {
+        const text = tweets.map(tweet => tweet.text).join(' ');
+        return huggingfaceHelper.getProfile(text);
+      })
+      .then(profile => res.json(profile))
       .catch(next);
   });
 
@@ -59,13 +58,6 @@ module.exports = (app) => {
     res.render('index', {
       twitterUser: req.query.source ==='myself' && req.user ? req.user.profile : {},
       showTwitterButton: !!process.env.TWITTER_CONSUMER_KEY,
-    })
-  );
-
-  // sunburst
-  app.post('/sunburst', (req, res) =>
-    res.render('sunburst', {
-      sunburst: pick(req.body, ['profile', 'image'])
     })
   );
 
